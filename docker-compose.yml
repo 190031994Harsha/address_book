@@ -1,0 +1,12 @@
+version: "3.9"
+
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app          # mount source so the DB file persists on the host
+    env_file:
+      - .env
+    restart: unless-stopped

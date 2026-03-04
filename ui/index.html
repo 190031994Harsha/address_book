@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Address Book</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset & base ───────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #f5f2ee;
+      --surface:  #ffffff;
+      --border:   #e2ddd6;
+      --text:     #1a1714;
+      --muted:    #7a746c;
+      --accent:   #c4622d;
+      --accent-h: #a34f22;
+      --green:    #2d7a4f;
+      --red:      #b53c3c;
+      --shadow:   0 2px 12px rgba(0,0,0,.07);
+      --radius:   10px;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ─────────────────────────────────────────────────── */
+    header {
+      background: var(--text);
+      color: #f5f2ee;
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    header h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.35rem;
+      letter-spacing: .01em;
+    }
+
+    header nav { display: flex; gap: .5rem; }
+
+    header nav button {
+      background: transparent;
+      border: 1px solid rgba(245,242,238,.25);
+      color: #f5f2ee;
+      padding: .4rem .9rem;
+      border-radius: 6px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: .8rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background .15s, border-color .15s;
+    }
+
+    header nav button:hover,
+    header nav button.active {
+      background: rgba(245,242,238,.12);
+      border-color: rgba(245,242,238,.5);
+    }
+
+    /* ── Layout ─────────────────────────────────────────────────── */
+    main {
+      flex: 1;
+      max-width: 1100px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+    }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* ── Cards ──────────────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: var(--shadow);
+      margin-bottom: 1.5rem;
+    }
+
+    .card h2 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.2rem;
+      margin-bottom: 1.25rem;
+      color: var(--text);
+    }
+
+    /* ── Forms ──────────────────────────────────────────────────── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .85rem;
+    }
+
+    .form-grid .full { grid-column: 1 / -1; }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: .3rem;
+      font-size: .78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--muted);
+    }
+
+    input {
+      font-family: 'DM Sans', sans-serif;
+      font-size: .9rem;
+      padding: .6rem .85rem;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+      transition: border-color .15s, box-shadow .15s;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(196,98,45,.12);
+      background: #fff;
+    }
+
+    /* ── Buttons ─────────────────────────────────────────────────── */
+    .btn {
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 600;
+      font-size: .85rem;
+      padding: .6rem 1.3rem;
+      border-radius: 7px;
+      border: none;
+      cursor: pointer;
+      transition: background .15s, transform .1s;
+      display: inline-flex;
+      align-items: center;
+      gap: .4rem;
+    }
+
+    .btn:active { transform: scale(.98); }
+
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-h); }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-outline:hover { background: var(--bg); }
+    .btn-danger { background: transparent; border: 1px solid #e8c4c4; color: var(--red); font-size: .78rem; padding: .35rem .75rem; }
+    .btn-danger:hover { background: #fdf2f2; }
+    .btn-edit { background: transparent; border: 1px solid var(--border); color: var(--muted); font-size: .78rem; padding: .35rem .75rem; }
+    .btn-edit:hover { background: var(--bg); color: var(--text); }
+
+    .btn-row { display: flex; gap: .6rem; margin-top: 1rem; flex-wrap: wrap; align-items: center; }
+
+    /* ── Address list ────────────────────────────────────────────── */
+    #address-list { display: flex; flex-direction: column; gap: .75rem; }
+
+    .addr-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      box-shadow: var(--shadow);
+      animation: fadeIn .2s ease;
+    }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } }
+
+    .addr-main { flex: 1; }
+
+    .addr-street {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1rem;
+      margin-bottom: .2rem;
+    }
+
+    .addr-line {
+      font-size: .85rem;
+      color: var(--muted);
+      margin-bottom: .35rem;
+    }
+
+    .addr-coords {
+      font-size: .75rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      background: var(--bg);
+      display: inline-block;
+      padding: .15rem .5rem;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+
+    .addr-id {
+      font-size: .7rem;
+      color: var(--muted);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: .1rem .4rem;
+      margin-left: .4rem;
+    }
+
+    .addr-actions { display: flex; gap: .4rem; flex-shrink: 0; padding-top: .1rem; }
+
+    /* ── Search results ──────────────────────────────────────────── */
+    #nearby-results { display: flex; flex-direction: column; gap: .75rem; margin-top: 1.25rem; }
+
+    .result-tag {
+      display: inline-block;
+      background: #edf7f1;
+      color: var(--green);
+      font-size: .72rem;
+      font-weight: 600;
+      padding: .15rem .5rem;
+      border-radius: 4px;
+      margin-top: .3rem;
+    }
+
+    /* ── Toast ──────────────────────────────────────────────────── */
+    #toast {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      padding: .7rem 1.2rem;
+      border-radius: 8px;
+      font-size: .85rem;
+      font-weight: 500;
+      color: #fff;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity .2s, transform .2s;
+      pointer-events: none;
+      z-index: 999;
+      max-width: 300px;
+    }
+
+    #toast.show { opacity: 1; transform: translateY(0); }
+    #toast.success { background: var(--green); }
+    #toast.error { background: var(--red); }
+
+    /* ── Modal ──────────────────────────────────────────────────── */
+    .modal-backdrop {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(26,23,20,.45);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 1.75rem;
+      width: 100%;
+      max-width: 520px;
+      box-shadow: 0 12px 40px rgba(0,0,0,.18);
+      animation: popIn .2s ease;
+    }
+
+    @keyframes popIn { from { transform: scale(.95); opacity: 0; } }
+
+    .modal h2 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.2rem;
+      margin-bottom: 1.25rem;
+    }
+
+    /* ── Empty state ─────────────────────────────────────────────── */
+    .empty {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--muted);
+    }
+
+    .empty-icon { font-size: 2.5rem; margin-bottom: .75rem; }
+    .empty p { font-size: .9rem; }
+
+    /* ── Misc ────────────────────────────────────────────────────── */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+
+    .section-header h2 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.3rem;
+    }
+
+    .count-badge {
+      background: var(--accent);
+      color: #fff;
+      font-size: .72rem;
+      font-weight: 700;
+      padding: .15rem .55rem;
+      border-radius: 20px;
+    }
+
+    .hint { font-size: .8rem; color: var(--muted); margin-bottom: 1rem; }
+
+    @media (max-width: 600px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .form-grid .full { grid-column: 1; }
+      header nav button span { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<header>
+  <h1>📒 Address Book</h1>
+  <nav>
+    <button class="active" onclick="showPage('list')" id="nav-list">All Addresses</button>
+    <button onclick="showPage('add')"  id="nav-add">+ Add New</button>
+    <button onclick="showPage('search')" id="nav-search">📍 Nearby</button>
+  </nav>
+</header>
+
+<main>
+
+  <!-- ── Page: All Addresses ── -->
+  <div class="page active" id="page-list">
+    <div class="section-header">
+      <h2>Saved Addresses</h2>
+      <span class="count-badge" id="addr-count">0</span>
+    </div>
+    <div id="address-list">
+      <div class="empty">
+        <div class="empty-icon">📭</div>
+        <p>No addresses yet. Add one to get started.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Page: Add Address ── -->
+  <div class="page" id="page-add">
+    <div class="card">
+      <h2>Add a New Address</h2>
+      <p class="hint">Latitude and longitude are required for proximity search.</p>
+      <form id="add-form" onsubmit="handleAdd(event)">
+        <div class="form-grid">
+          <label class="full">
+            Street
+            <input name="street" placeholder="e.g. 1600 Amphitheatre Parkway" required />
+          </label>
+          <label>
+            City
+            <input name="city" placeholder="Mountain View" required />
+          </label>
+          <label>
+            State / Province
+            <input name="state" placeholder="California" required />
+          </label>
+          <label>
+            Country
+            <input name="country" placeholder="United States" required />
+          </label>
+          <label>
+            Postal Code <span style="font-weight:400;text-transform:none">(optional)</span>
+            <input name="postal_code" placeholder="94043" />
+          </label>
+          <label>
+            Latitude
+            <input name="latitude" type="number" step="any" placeholder="37.4224" required />
+          </label>
+          <label>
+            Longitude
+            <input name="longitude" type="number" step="any" placeholder="-122.0840" required />
+          </label>
+        </div>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-primary">Save Address</button>
+          <button type="button" class="btn btn-outline" onclick="resetAdd()">Clear</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ── Page: Nearby Search ── -->
+  <div class="page" id="page-search">
+    <div class="card">
+      <h2>Find Nearby Addresses</h2>
+      <p class="hint">Enter a reference point and a radius to find addresses within that distance.</p>
+      <form id="search-form" onsubmit="handleSearch(event)">
+        <div class="form-grid">
+          <label>
+            Latitude
+            <input name="latitude" type="number" step="any" placeholder="37.4224" required />
+          </label>
+          <label>
+            Longitude
+            <input name="longitude" type="number" step="any" placeholder="-122.0840" required />
+          </label>
+          <label class="full">
+            Radius (km)
+            <input name="distance_km" type="number" step="any" placeholder="10" min="0.1" required />
+          </label>
+        </div>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-primary">Search</button>
+        </div>
+      </form>
+    </div>
+    <div id="nearby-results"></div>
+  </div>
+
+</main>
+
+<!-- ── Edit Modal ── -->
+<div class="modal-backdrop" id="edit-modal">
+  <div class="modal">
+    <h2>Edit Address</h2>
+    <form id="edit-form" onsubmit="handleEdit(event)">
+      <input type="hidden" name="id" />
+      <div class="form-grid">
+        <label class="full">
+          Street
+          <input name="street" required />
+        </label>
+        <label>
+          City
+          <input name="city" required />
+        </label>
+        <label>
+          State / Province
+          <input name="state" required />
+        </label>
+        <label>
+          Country
+          <input name="country" required />
+        </label>
+        <label>
+          Postal Code
+          <input name="postal_code" />
+        </label>
+        <label>
+          Latitude
+          <input name="latitude" type="number" step="any" required />
+        </label>
+        <label>
+          Longitude
+          <input name="longitude" type="number" step="any" required />
+        </label>
+      </div>
+      <div class="btn-row">
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+        <button type="button" class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Toast notification ── -->
+<div id="toast"></div>
+
+<script>
+  const API = '/api/v1/addresses';
+
+  // ── Navigation ───────────────────────────────────────────────────
+  function showPage(name) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('header nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById('page-' + name).classList.add('active');
+    document.getElementById('nav-' + name).classList.add('active');
+    if (name === 'list') loadAddresses();
+  }
+
+  // ── Toast ─────────────────────────────────────────────────────────
+  function toast(msg, type = 'success') {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = 'show ' + type;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.className = '', 3000);
+  }
+
+  // ── Load & render all addresses ───────────────────────────────────
+  async function loadAddresses() {
+    try {
+      const res = await fetch(API + '/');
+      const data = await res.json();
+      renderList(data);
+    } catch {
+      toast('Could not load addresses', 'error');
+    }
+  }
+
+  function renderList(addresses) {
+    const el = document.getElementById('address-list');
+    document.getElementById('addr-count').textContent = addresses.length;
+
+    if (!addresses.length) {
+      el.innerHTML = `<div class="empty"><div class="empty-icon">📭</div><p>No addresses yet. Add one to get started.</p></div>`;
+      return;
+    }
+
+    el.innerHTML = addresses.map(a => addressCard(a)).join('');
+  }
+
+  function addressCard(a, distanceLabel = '') {
+    const city = [a.city, a.state, a.country].filter(Boolean).join(', ');
+    const postal = a.postal_code ? ` ${a.postal_code}` : '';
+    return `
+      <div class="addr-card" id="addr-${a.id}">
+        <div class="addr-main">
+          <div class="addr-street">${esc(a.street)}<span class="addr-id">#${a.id}</span></div>
+          <div class="addr-line">${esc(city)}${esc(postal)}</div>
+          <span class="addr-coords">lat ${a.latitude.toFixed(5)}, lon ${a.longitude.toFixed(5)}</span>
+          ${distanceLabel ? `<span class="result-tag">📍 ${distanceLabel}</span>` : ''}
+        </div>
+        <div class="addr-actions">
+          <button class="btn btn-edit" onclick='openEdit(${JSON.stringify(a)})'>Edit</button>
+          <button class="btn btn-danger" onclick="confirmDelete(${a.id})">Delete</button>
+        </div>
+      </div>`;
+  }
+
+  // ── Add ───────────────────────────────────────────────────────────
+  async function handleAdd(e) {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const body = formToObj(fd);
+
+    try {
+      const res = await fetch(API + '/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        toast(formatError(err), 'error');
+        return;
+      }
+
+      toast('Address saved!');
+      e.target.reset();
+      showPage('list');
+    } catch {
+      toast('Network error', 'error');
+    }
+  }
+
+  function resetAdd() {
+    document.getElementById('add-form').reset();
+  }
+
+  // ── Edit modal ────────────────────────────────────────────────────
+  function openEdit(addr) {
+    const form = document.getElementById('edit-form');
+    Object.keys(addr).forEach(k => {
+      const el = form.elements[k];
+      if (el) el.value = addr[k] ?? '';
+    });
+    document.getElementById('edit-modal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('edit-modal').classList.remove('open');
+  }
+
+  // Close modal when clicking the backdrop
+  document.getElementById('edit-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  async function handleEdit(e) {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const obj = formToObj(fd);
+    const id = obj.id;
+    delete obj.id;
+
+    try {
+      const res = await fetch(`${API}/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(obj),
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        toast(formatError(err), 'error');
+        return;
+      }
+
+      toast('Address updated!');
+      closeModal();
+      loadAddresses();
+    } catch {
+      toast('Network error', 'error');
+    }
+  }
+
+  // ── Delete ────────────────────────────────────────────────────────
+  async function confirmDelete(id) {
+    if (!confirm(`Delete address #${id}? This cannot be undone.`)) return;
+
+    try {
+      const res = await fetch(`${API}/${id}`, { method: 'DELETE' });
+      if (res.status === 204) {
+        toast('Address deleted');
+        loadAddresses();
+      } else {
+        toast('Could not delete', 'error');
+      }
+    } catch {
+      toast('Network error', 'error');
+    }
+  }
+
+  // ── Proximity search ──────────────────────────────────────────────
+  async function handleSearch(e) {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const { latitude, longitude, distance_km } = formToObj(fd);
+    const container = document.getElementById('nearby-results');
+    container.innerHTML = '<p class="hint">Searching…</p>';
+
+    try {
+      const params = new URLSearchParams({ latitude, longitude, distance_km });
+      const res = await fetch(`${API}/nearby/search?${params}`);
+      const data = await res.json();
+
+      if (!data.length) {
+        container.innerHTML = `<div class="empty"><div class="empty-icon">🔍</div><p>No addresses found within ${distance_km} km.</p></div>`;
+        return;
+      }
+
+      container.innerHTML = `<p class="hint">Found ${data.length} address${data.length > 1 ? 'es' : ''} within ${distance_km} km</p>` +
+        data.map(a => addressCard(a, `within ${distance_km} km`)).join('');
+    } catch {
+      toast('Search failed', 'error');
+      container.innerHTML = '';
+    }
+  }
+
+  // ── Helpers ───────────────────────────────────────────────────────
+
+  // Convert a FormData object to a plain JS object, casting numbers
+  function formToObj(fd) {
+    const obj = {};
+    for (const [k, v] of fd.entries()) {
+      if (v === '') { obj[k] = null; continue; }
+      const num = Number(v);
+      obj[k] = isNaN(num) || v.trim() === '' ? v : num;
+    }
+    return obj;
+  }
+
+  function esc(str) {
+    if (!str) return '';
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function formatError(err) {
+    if (err.detail && Array.isArray(err.detail)) {
+      return err.detail.map(e => e.msg).join(', ');
+    }
+    return err.detail || 'Something went wrong';
+  }
+
+  // Load addresses when the app first opens
+  loadAddresses();
+</script>
+</body>
+</html>
